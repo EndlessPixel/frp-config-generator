@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRP 内网穿透配置生成器</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 FRP 内网穿透配置生成器</h1>
+            <p>纯前端生成 · 无后端 · 支持多种配置格式</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('generator')">⚙️ 配置生成器</button>
+            <button class="tab-btn" onclick="switchTab('converter')">🔄 格式转换器</button>
+        </div>
+
+        <div id="generator-tab" class="tab-content active">
+            <div class="main">
+                <div class="form-section">
+                    <h2>📋 通用配置</h2>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>服务器地址 <span class="required">*</span></label>
+                            <input type="text" id="server_addr" placeholder="例如: frp.example.com">
+                            <div class="hint">FRP 服务器的 IP 地址或域名</div>
+                            <div class="error-message" id="server_addr_error"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>服务器端口 <span class="required">*</span></label>
+                            <input type="number" id="server_port" placeholder="例如: 7000">
+                            <div class="hint">FRP 服务器监听的端口，范围 1-65535</div>
+                            <div class="error-message" id="server_port_error"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>认证令牌 <span class="required">*</span></label>
+                            <input type="text" id="token" placeholder="请输入认证令牌">
+                            <div class="hint">与 FRP 服务器配置一致的认证密钥</div>
+                            <div class="error-message" id="token_error"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>启用 TLS</label>
+                            <select id="tls_enable">
+                                <option value="false">false</option>
+                                <option value="true">true</option>
+                            </select>
+                            <div class="hint">是否启用 TLS 加密连接到服务器</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>连接池数量</label>
+                            <input type="number" id="pool_count" placeholder="默认: 1">
+                            <div class="hint">与服务器建立的连接池数量，提高并发性能</div>
+                            <div class="error-message" id="pool_count_error"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>自定义 DNS 服务器</label>
+                            <input type="text" id="dns_server" placeholder="例如: 8.8.8.8">
+                            <div class="hint">指定 DNS 服务器解析域名，留空使用系统默认</div>
+                        </div>
+                    </div>
+
+                    <h2 style="margin-top: 30px;">🔌 代理配置</h2>
+                    <div id="proxies_container"></div>
+                    <button class="btn-add" onclick="addProxy()">+ 添加代理</button>
+                </div>
+
+                <div class="preview-section">
+                    <h2>👁️ 配置预览</h2>
+
+                    <div class="format-selector">
+                        <button class="format-btn active" data-format="ini" onclick="changeFormat('ini')">INI</button>
+                        <button class="format-btn" data-format="toml" onclick="changeFormat('toml')">TOML</button>
+                        <button class="format-btn" data-format="yaml" onclick="changeFormat('yaml')">YAML</button>
+                        <button class="format-btn" data-format="json" onclick="changeFormat('json')">JSON</button>
+                    </div>
+
+                    <div class="preview-box">
+                        <pre id="preview_content"></pre>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="copyConfig()">📋 复制配置</button>
+                        <button class="btn btn-success" onclick="downloadConfig('generator')">⬇️ 下载配置</button>
+                        <button class="btn btn-secondary" onclick="clearAll()">🗑️ 清空</button>
+                    </div>
+
+                    <div class="form-grid" style="margin-top: 20px;">
+                        <div class="form-group">
+                            <label>配置文件名</label>
+                            <input type="text" id="generator_filename" value="frpc.ini" placeholder="frpc.ini">
+                            <div class="hint">下载时使用的文件名</div>
+                        </div>
+                        <div class="form-group">
+                            <label>&nbsp;</label>
+                            <button class="btn btn-primary" style="width: 100%;" onclick="generateStartupCommand('generator')">🚀 生成启动命令</button>
+                        </div>
+                    </div>
+                    <div id="generator_command_box"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="converter-tab" class="tab-content">
+            <div style="padding: 30px;">
+                <h2>📝 粘贴源配置</h2>
+                <div class="form-group">
+                    <textarea id="source_config" rows="15" placeholder="在此粘贴您的 FRP 配置文件（支持 INI、TOML、YAML、JSON 格式）"></textarea>
+                    <div class="hint">粘贴您的配置文件内容，系统会自动识别格式并转换为其他三种格式</div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="convertConfig()">🔄 转换格式</button>
+                    <button class="btn btn-secondary" onclick="clearConverter()">🗑️ 清空</button>
+                </div>
+
+                <div id="converter_results" style="margin-top: 30px; display: none;">
+                    <h2>📋 转换结果</h2>
+                    <div class="converter-preview-grid">
+                        <div class="converter-preview-box">
+                            <h4>📄 INI</h4>
+                            <pre id="converter_ini"></pre>
+                        </div>
+                        <div class="converter-preview-box">
+                            <h4>📄 TOML</h4>
+                            <pre id="converter_toml"></pre>
+                        </div>
+                        <div class="converter-preview-box">
+                            <h4>📄 YAML</h4>
+                            <pre id="converter_yaml"></pre>
+                        </div>
+                        <div class="converter-preview-box">
+                            <h4>📄 JSON</h4>
+                            <pre id="converter_json"></pre>
+                        </div>
+                    </div>
+
+                    <div class="converter-actions">
+                        <button class="btn btn-primary" onclick="copyConverted('ini')">📋 复制 INI</button>
+                        <button class="btn btn-primary" onclick="copyConverted('toml')">📋 复制 TOML</button>
+                        <button class="btn btn-primary" onclick="copyConverted('yaml')">📋 复制 YAML</button>
+                        <button class="btn btn-primary" onclick="copyConverted('json')">📋 复制 JSON</button>
+                    </div>
+
+                    <div class="converter-actions">
+                        <button class="btn btn-success" onclick="downloadConverted('ini')">⬇️ 下载 INI</button>
+                        <button class="btn btn-success" onclick="downloadConverted('toml')">⬇️ 下载 TOML</button>
+                        <button class="btn btn-success" onclick="downloadConverted('yaml')">⬇️ 下载 YAML</button>
+                        <button class="btn btn-success" onclick="downloadConverted('json')">⬇️ 下载 JSON</button>
+                    </div>
+
+                    <div class="form-grid" style="margin-top: 20px;">
+                        <div class="form-group">
+                            <label>配置文件名</label>
+                            <input type="text" id="converter_filename" value="frpc.ini" placeholder="frpc.ini">
+                            <div class="hint">下载时使用的文件名</div>
+                        </div>
+                        <div class="form-group">
+                            <label>目标格式</label>
+                            <select id="converter_target_format">
+                                <option value="ini">INI</option>
+                                <option value="toml">TOML</option>
+                                <option value="yaml">YAML</option>
+                                <option value="json">JSON</option>
+                            </select>
+                            <div class="hint">生成启动命令使用的格式</div>
+                        </div>
+                        <div class="form-group full-width">
+                            <button class="btn btn-primary" style="width: 100%;" onclick="generateStartupCommand('converter')">🚀 生成启动命令</button>
+                        </div>
+                    </div>
+                    <div id="converter_command_box"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">复制成功!</div>
+
+    <script src="script.js"></script>
+</body>
+</html>
